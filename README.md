@@ -1,152 +1,164 @@
 # Forecasting Daily Crowding on Jakarta Public Transit with RNN and LSTM
 
-Proyek ini menerapkan **Simple Recurrent Neural Network (SimpleRNN)** dan **Long Short-Term Memory (LSTM)** untuk memprediksi rata-rata tingkat kepadatan penumpang transportasi publik Indonesia pada hari berikutnya.
+This project applies **Simple Recurrent Neural Networks (SimpleRNN)** and **Long Short-Term Memory (LSTM)** models to forecast the next day's average passenger load factor in Indonesian public transportation.
 
-> **Tujuan:** memperkirakan *passenger load factor* harian berdasarkan data tujuh hari sebelumnya, lalu membandingkan performa RNN dan LSTM dengan model baseline sederhana.
+The project uses daily statistics derived from an enriched public transportation trip dataset. It compares the recurrent models with two simple forecasting baselines: a naive forecast and a weekday/weekend mean.
+
+## Table of Contents
+
+- [1. Introduction](#1-introduction)
+- [2. Case Description](#2-case-description)
+- [3. Data Description](#3-data-description)
+- [4. Performance Analysis](#4-performance-analysis)
+- [5. Coding and Implementation](#5-coding-and-implementation)
+- [6. Conclusion](#6-conclusion)
+- [Project Structure](#project-structure)
+- [Author](#author)
 
 ## 1. Introduction
 
-Transportasi publik seperti KRL Commuter Line, TransJakarta, MRT, LRT, dan Whoosh digunakan oleh masyarakat untuk perjalanan sehari-hari. Kepadatan pada jam sibuk dapat mengurangi kenyamanan perjalanan dan membuat perencanaan waktu menjadi lebih sulit.
+Public transportation services such as KRL Commuter Line, TransJakarta, MRT, LRT, and Whoosh are important parts of daily mobility in Indonesia. During busy periods, high passenger density can reduce travel comfort and make commuting less predictable.
 
-Data perjalanan memiliki urutan waktu. Karena itu, pendekatan *time-series forecasting* dapat digunakan untuk mempelajari pola dari hari-hari sebelumnya.
+Passenger crowding data is sequential because observations are recorded over time. Time-series forecasting can therefore be used to learn patterns from previous days and estimate future passenger load levels.
 
-Dalam proyek ini digunakan dua jenis jaringan saraf berulang:
+This project explores two recurrent neural network architectures:
 
-- **SimpleRNN:** memproses urutan data dengan meneruskan *hidden state* dari satu langkah waktu ke langkah berikutnya. Model ini relatif sederhana, tetapi dapat kesulitan mempelajari dependensi jangka panjang karena masalah *vanishing gradient*.
-- **LSTM:** menggunakan *cell state* serta gerbang *forget*, *input*, dan *output* untuk mengatur informasi yang dipertahankan atau diperbarui. Mekanisme ini dirancang untuk membantu mempelajari dependensi yang lebih panjang.
+- **SimpleRNN:** processes sequential observations by passing a hidden state from one time step to the next. It is relatively simple but can have difficulty learning long-term dependencies because of the vanishing-gradient problem.
+- **LSTM:** uses a cell state and forget, input, and output gates to control which information is retained, updated, or passed forward. This design helps the model learn longer-term dependencies.
 
-Kedua model dilatih dan dievaluasi pada data serta skema pembagian waktu yang sama.
+Both models are trained and evaluated using the same dataset and chronological data split.
 
 ## 2. Case Description
 
 ### Problem
 
-Kepadatan transportasi publik dapat berubah dari hari ke hari. Proyek ini membingkai masalah tersebut sebagai prediksi tingkat kepadatan untuk satu hari ke depan.
+Passenger crowding on public transportation can vary from day to day. This project frames the problem as a one-day-ahead forecasting task.
 
 ### Research question
 
-**Seberapa baik SimpleRNN dan LSTM memprediksi rata-rata passenger load factor harian berdasarkan statistik tujuh hari sebelumnya?**
+**How accurately can SimpleRNN and LSTM predict the next day's average passenger load factor using daily statistics from the previous seven days?**
 
 ### Prediction target
 
-Target prediksi adalah `passenger_load_factor_pct`, yang diringkas menjadi rata-rata harian.
+The target is `passenger_load_factor_pct`, aggregated into a daily average.
 
-*Passenger load factor* merupakan persentase tingkat keterisian penumpang dibandingkan kapasitas yang dirancang. Nilai di atas 100% menunjukkan jumlah penumpang melampaui kapasitas rencana.
+Passenger load factor represents passenger occupancy as a percentage of the designed capacity. A value above 100% indicates that passenger numbers exceed the planned capacity.
 
 ### Problem type
 
 - Supervised learning
 - Multivariate time-series regression
 - One-step-ahead forecasting
-- Input window: 7 hari
-- Output: 1 nilai prediksi load factor untuk hari berikutnya
+- Input window: previous 7 days
+- Output: predicted average passenger load factor for the following day
 
-### Potential benefit
+### Potential benefits
 
-Perkiraan kepadatan dapat menjadi informasi pendukung bagi penumpang dan pengelola layanan dalam memahami pola kepadatan. Model pada proyek ini masih merupakan demonstrasi akademik dan **belum menjadi sistem rekomendasi perjalanan atau sistem operasional real-time**.
+Crowding forecasts could provide supporting information for commuters and public transportation planners when understanding recurring crowding patterns. This project is an academic demonstration; it is **not** a real-time operational system or a travel recommendation service.
 
 ## 3. Data Description
 
 ### Dataset
 
-Nama file: `indonesia_transportasi_publik_whoosh_krl_enriched.csv`
+**File:** `indonesia_transportasi_publik_whoosh_krl_enriched.csv`
 
-Dataset berisi catatan perjalanan transportasi publik Indonesia, termasuk KRL, TransJakarta, MRT, LRT, dan Whoosh.
+The dataset contains Indonesian public transportation trip records for KRL Commuter Line, TransJakarta, MRT, LRT, and Whoosh.
 
-| Informasi | Nilai |
+| Dataset information | Value |
 |---|---:|
-| Jumlah baris | 10.000 perjalanan |
-| Jumlah kolom | 26 |
-| Rentang tanggal | 5 Januari 2026 – 29 September 2026 |
-| Jumlah tanggal harian | 268 hari |
-| Rata-rata catatan perjalanan per hari | sekitar 37 |
+| Number of trip records | 10,000 |
+| Number of columns | 26 |
+| Date range | January 5, 2026 – September 29, 2026 |
+| Number of calendar days | 268 |
+| Average number of trip records per day | Approximately 37 |
 
-Setiap baris merepresentasikan **satu perjalanan**, bukan satu penumpang dan bukan total penumpang harian seluruh jaringan transportasi.
+Each row represents **one trip**, not one passenger and not the total number of passengers across the entire transportation network.
 
-> **Catatan sumber data:** dokumentasi yang menyertai file ini tidak menetapkan tautan penerbit atau provenance independen dataset. Karena itu, dataset diperlakukan sebagai dataset yang disediakan untuk proyek ini; jangan menyebutnya sebagai data resmi operator tanpa verifikasi sumber.
+> **Data source note:** The provided dataset documentation does not establish an independently verifiable publisher or provenance. It is therefore treated as a dataset supplied for this project and should not be described as official operator ridership data without independent verification.
 
 ### Features used
 
-Data perjalanan dikelompokkan berdasarkan `travel_date`, lalu dihitung rata-rata harian untuk variabel berikut:
+Trip records are grouped by `travel_date` and converted into daily averages.
 
-| Kolom fitur | Keterangan |
+| Feature | Description |
 |---|---|
-| `load` | Rata-rata `passenger_load_factor_pct`; juga menjadi target prediksi |
-| `delay` | Rata-rata keterlambatan perjalanan dalam menit |
-| `crowd` | Rata-rata `crowding_discomfort_score` |
-| `weekend_next` | Indikator apakah hari setelah tanggal pada baris tersebut merupakan akhir pekan |
+| `load` | Daily mean of `passenger_load_factor_pct`; also the prediction target |
+| `delay` | Daily mean of `delay_minutes` |
+| `crowd` | Daily mean of `crowding_discomfort_score` |
+| `weekend_next` | Indicator of whether the day following the current date is a weekend |
 
-Variabel `weekend_next` memanfaatkan informasi kalender yang sudah diketahui. Dalam sliding window, nilai pada hari terakhir input menunjukkan apakah hari target berikutnya merupakan akhir pekan.
+The `weekend_next` feature uses calendar information that is already known. In the sliding-window input, the value on the final input day indicates whether the target day is a weekend.
 
-Kolom lain seperti tarif, stasiun asal/tujuan, metode pembayaran, dan teks alasan perjalanan tidak digunakan dalam model ini.
+Other columns, such as fares, origin and destination stations, payment methods, and trip descriptions, are not used by the models.
 
-### Data preparation
+### Data preprocessing
 
-1. Membaca CSV dan mengubah `travel_date` menjadi indeks tanggal.
-2. Mengelompokkan data perjalanan menjadi statistik harian.
-3. Membagi data secara kronologis:
-   - 70% training
-   - 15% validation
-   - 15% testing
-4. Melakukan standardisasi fitur menggunakan mean dan standard deviation dari data training saja.
-5. Membentuk *sliding window* sepanjang tujuh hari. Setiap sampel memiliki bentuk `(7 hari, 4 fitur)` dan target berupa load factor hari berikutnya.
+1. Load the CSV file and parse `travel_date` as a date.
+2. Aggregate trip-level records into daily statistics.
+3. Split the time series chronologically:
+   - 70% for training
+   - 15% for validation
+   - 15% for testing
+4. Standardize the features using the training-set mean and standard deviation only.
+5. Create sliding windows of seven days. Each input sample has a shape of `(7 days, 4 features)`, and its target is the load factor for the following day.
+
+The resulting dataset contains 261 supervised samples, with 180 training samples, 40 validation samples, and 41 test samples.
 
 ## 4. Performance Analysis
 
 ### Evaluation metrics
 
-Model dievaluasi pada bagian test yang berisi tanggal paling akhir dalam dataset.
+The models are evaluated on the final chronological test period.
 
-| Metric | Interpretasi | Arah yang lebih baik |
+| Metric | Description | Preferred direction |
 |---|---|---|
-| MAE | Rata-rata selisih absolut prediksi dan nilai aktual | Lebih rendah |
-| RMSE | Akar rata-rata kuadrat kesalahan; lebih sensitif terhadap kesalahan besar | Lebih rendah |
-| R² | Mengukur proporsi variasi target yang dijelaskan model | Lebih tinggi |
+| MAE | Mean absolute difference between predictions and actual values | Lower |
+| RMSE | Root mean squared error; gives greater weight to larger errors | Lower |
+| R² | Measures how much of the target variation is explained by the model | Higher |
 
-MAE dan RMSE dilaporkan dalam **poin persentase load factor**, setelah prediksi dikembalikan ke skala aslinya.
+MAE and RMSE are reported in **load-factor percentage points**, after converting predictions back to the original scale.
 
-### Baseline comparison
+### Baseline models
 
-Dua baseline digunakan agar model neural network dibandingkan dengan pendekatan sederhana:
+Two simple baselines are included to determine whether the neural networks provide an improvement:
 
-1. **Naive (yesterday):** prediksi load factor besok sama dengan load factor hari ini.
-2. **Weekday/weekend mean:** prediksi menggunakan rata-rata load factor training untuk kelompok hari kerja atau akhir pekan.
+1. **Naive (yesterday):** predicts that tomorrow's load factor will be the same as today's.
+2. **Weekday/weekend mean:** predicts the training-set average for either weekdays or weekends, depending on the target day's calendar category.
 
-### Results
-
-Jalankan notebook di Google Colab untuk menghasilkan angka evaluasi. Isi tabel berikut berdasarkan output aktual dari bagian *Test-set comparison* pada notebook.
+### Test results
 
 | Model | MAE | RMSE | R² |
 |---|---:|---:|---:|
 | Naive (yesterday) | 8.53 | 11.36 | -0.61 |
 | Weekday/weekend mean | 4.25 | **5.42** | **0.63** |
-| SimpleRNN | **4.42** | 5.69 | 0.60 |
+| SimpleRNN | 4.42 | 5.69 | 0.60 |
 | LSTM | 4.49 | 5.70 | 0.60 |
 
-**Jangan mengisi tabel dengan angka perkiraan.** Gunakan nilai yang benar-benar dihasilkan saat notebook dijalankan.
+Lower MAE and RMSE indicate smaller prediction errors, while a higher R² indicates a better fit.
 
-### Observed training results
+### Training observations
 
-- SimpleRNN: 38 epochs completed; best validation loss = 0.458.
-- LSTM: 52 epochs completed; best validation loss = 0.390.
-- SimpleRNN model parameters: 1,217 trainable parameters.
-- LSTM model parameters: 4,769 trainable parameters.
+- SimpleRNN completed 38 epochs and reached a best validation loss of 0.458.
+- LSTM completed 52 epochs and reached a best validation loss of 0.390.
+- SimpleRNN has 1,217 trainable parameters.
+- LSTM has 4,769 trainable parameters.
 
-The validation losses are measured on standardized targets and are not the same as the test-set MAE/RMSE values, which are reported in load-factor percentage points.
+Validation loss is calculated using standardized targets. It is not directly comparable with test MAE or RMSE, which are expressed in load-factor percentage points.
 
 ### Discussion and limitations
 
-- **Best overall model:** the weekday/weekend mean baseline achieved the lowest test MAE (4.25) and RMSE (5.42), and the highest R² (0.63). It outperformed both recurrent neural networks on this test set.
-- **SimpleRNN:** achieved MAE 4.42, RMSE 5.69, and R² 0.60. It performed much better than the naive baseline, but did not outperform the weekday/weekend mean baseline.
-- **LSTM:** achieved MAE 4.49, RMSE 5.70, and R² 0.60. It was slightly behind SimpleRNN and also did not outperform the weekday/weekend mean baseline.
-- **Naive baseline:** had the weakest performance (MAE 8.53, RMSE 11.36, R² -0.61), showing that simply copying the previous day's load factor is not a reliable strategy for this test period.
-- **RNN vs. LSTM:** the LSTM's additional gates did not provide an advantage in this experiment. The seven-day input window and relatively small training set (180 windows) may not provide enough long-range temporal information to benefit from the LSTM architecture.
-- **Learning curves:** SimpleRNN ran for 38 epochs and reached a best validation loss of 0.458. LSTM ran for 52 epochs and reached a best validation loss of 0.390. These are scaled validation losses, so they should not be directly compared with MAE or RMSE in load-factor percentage points.
-- **Limitations:** the test set contains 41 daily samples, and each daily aggregate is based on a varying number of sampled trips (about 37 trips per day on average). Sampling variation may affect the daily averages. Each neural network was trained once, so results may vary with a different random seed.
-- **Interpretation:** for this dataset and experimental setup, the simple weekday/weekend pattern was more predictive than the recurrent models. This does not prove that RNN or LSTM are generally unsuitable; it indicates that these implementations did not add predictive value beyond this baseline in the current experiment.
-- Dataset tidak boleh dianggap sebagai pengukuran lengkap jumlah penumpang aktual seluruh layanan transportasi publik.
+- **Best overall result:** The weekday/weekend mean baseline achieved the lowest test MAE (4.25) and RMSE (5.42), and the highest R² (0.63). It outperformed both recurrent models in this experiment.
+- **SimpleRNN:** Achieved an MAE of 4.42, RMSE of 5.69, and R² of 0.60. It performed substantially better than the naive baseline but did not outperform the weekday/weekend baseline.
+- **LSTM:** Achieved an MAE of 4.49, RMSE of 5.70, and R² of 0.60. It performed slightly worse than SimpleRNN and also did not outperform the weekday/weekend baseline.
+- **Naive baseline:** Had the weakest performance, with an MAE of 8.53, RMSE of 11.36, and R² of -0.61. Simply copying the previous day's load factor was not reliable for this test period.
+- **RNN versus LSTM:** The additional LSTM gates did not provide an advantage in this experiment. The seven-day input window and relatively small training set may not provide enough long-range temporal information for the LSTM to show a benefit.
+- **Sample size:** The test set contains 41 daily samples. Each daily average is based on a varying number of sampled trips, approximately 37 per day on average, so sampling variation may affect the daily values.
+- **Training variability:** Each neural network was trained once. Results may differ when another random seed is used.
+- **Data limitation:** The dataset should not be interpreted as a complete measurement of actual passenger totals across all public transportation services.
 
-## 5. Coding
+For this dataset and experimental setup, the weekday-versus-weekend pattern was more predictive than either recurrent model. This does not mean that RNN or LSTM models are generally unsuitable; it means that these implementations did not add predictive value beyond the simpler baseline in this experiment.
+
+## 5. Coding and Implementation
 
 ### Tools and libraries
 
@@ -160,59 +172,61 @@ The validation losses are measured on standardized targets and are not the same 
 
 ### Model architecture
 
-Kedua model menggunakan input dan jumlah unit yang sebanding:
-
 **SimpleRNN**
 
 ```text
 Input (7 days × 4 features)
-        ↓
+        |
 SimpleRNN (32 units)
-        ↓
+        |
 Dense (1)
-        ↓
-Next-day load factor prediction
+        |
+Next-day load-factor prediction
 ```
 
 **LSTM**
 
 ```text
 Input (7 days × 4 features)
-        ↓
+        |
 LSTM (32 units)
-        ↓
+        |
 Dense (1)
-        ↓
-Next-day load factor prediction
+        |
+Next-day load-factor prediction
 ```
 
 ### Training configuration
 
-| Parameter | Pengaturan |
+| Parameter | Setting |
 |---|---|
-| Input window | 7 hari |
-| Jumlah fitur | 4 |
+| Input window | 7 days |
+| Number of input features | 4 |
 | Recurrent units | 32 |
 | Optimizer | Adam |
 | Loss function | Mean Squared Error (MSE) |
 | Batch size | 16 |
 | Maximum epochs | 100 |
-| Early stopping patience | 20 epochs |
+| Early-stopping patience | 20 epochs |
 | Random seed | 42 |
 
-Early stopping memantau validation loss dan mengembalikan bobot terbaik untuk mengurangi risiko overfitting.
+Early stopping monitors validation loss and restores the model weights from the best validation epoch to help reduce overfitting.
 
-### Run in Google Colab
+### Google Colab notebook
 
-1. Buka notebook melalui tautan berikut:
-   **[Open Google Colab Notebook](https://colab.research.google.com/drive/17u_t2AZS-Te7cass-8IsDyUtXvBMHD3v)**
-2. Upload file `indonesia_transportasi_publik_whoosh_krl_enriched.csv` ke sesi Colab.
-3. Pastikan nama file sama dengan nama yang digunakan pada variabel `DATA_PATH` di notebook.
-4. Jalankan seluruh cell dari atas ke bawah.
-5. Periksa output pembagian data, ringkasan model, learning curves, tabel metrik, dan grafik prediksi.
-6. Salin nilai MAE, RMSE, dan R² aktual ke tabel Results pada README ini.
+The complete implementation, including data preprocessing, model training, evaluation, and result visualization, is available in Google Colab:
 
-Notebook membaca dataset dari:
+**[Open the Google Colab Notebook](https://colab.research.google.com/drive/17u_t2AZS-Te7cass-8IsDyUtXvBMHD3v)**
+
+To run the notebook:
+
+1. Open the Google Colab link above.
+2. Upload `indonesia_transportasi_publik_whoosh_krl_enriched.csv` to the Colab session.
+3. Make sure the uploaded filename matches the `DATA_PATH` variable in the notebook.
+4. Run all cells from top to bottom.
+5. Review the data split, model summaries, learning curves, evaluation table, and prediction plot.
+
+The notebook expects the dataset at:
 
 ```python
 DATA_PATH = "/content/indonesia_transportasi_publik_whoosh_krl_enriched.csv"
@@ -220,43 +234,38 @@ DATA_PATH = "/content/indonesia_transportasi_publik_whoosh_krl_enriched.csv"
 
 ### Run locally (optional)
 
-Pasang dependensi berikut di lingkungan Python:
+Install the required libraries:
 
 ```bash
 pip install numpy pandas matplotlib tensorflow scikit-learn
 ```
 
-Letakkan file Python dan CSV pada lokasi yang sesuai, lalu sesuaikan `DATA_PATH` pada kode. File Python yang tersedia merupakan ekspor script dari Google Colab; notebook Colab tetap menjadi tempat utama untuk menjalankan demonstrasi.
+Place the Python script and CSV file in the appropriate location, then update `DATA_PATH` in the script. The available Python file is an exported script from Google Colab; the Colab notebook is the primary environment for the demonstration.
 
-## Project structure
+## 6. Conclusion
 
-Struktur repository GitHub yang disarankan:
+This project formulated public transportation crowding as a next-day forecasting problem and implemented SimpleRNN and LSTM models using a seven-day input window of daily statistics. Both recurrent models were evaluated against naive and weekday/weekend mean baselines using MAE, RMSE, and R².
+
+The weekday/weekend mean baseline achieved the best test performance, with an MAE of 4.25, RMSE of 5.42, and R² of 0.63. SimpleRNN achieved an MAE of 4.42, RMSE of 5.69, and R² of 0.60, while LSTM achieved an MAE of 4.49, RMSE of 5.70, and R² of 0.60. Both recurrent models improved substantially over the naive baseline, but neither outperformed the weekday/weekend mean baseline. SimpleRNN performed slightly better than LSTM in this run.
+
+The results suggest that the weekday-versus-weekend pattern captured much of the predictable signal in this dataset. Although the recurrent models learned useful temporal patterns, they did not provide an improvement over the simpler baseline under the current experimental setup.
+
+Possible future improvements include using a longer historical dataset, obtaining verified official ridership data, building separate forecasting models for each transit mode, adding holiday and weather features, testing GRU or stacked LSTM architectures, and repeating experiments with multiple random seeds.
+
+## Project Structure
+
+A suggested GitHub repository structure is:
 
 ```text
-rnn-lstm-public-transport-forecast/
+jakarta-public-transport-crowding-forecasting/
 ├── README.md
 ├── GSLC_DL_SESSION9_2802478400_FINAL2.py
+├── GSLC_DL_SESSION9_2802478400_FINAL2.ipynb
 └── indonesia_transportasi_publik_whoosh_krl_enriched.csv
 ```
 
-Jika mengunduh notebook dari Google Colab dalam format `.ipynb`, file tersebut juga dapat ditambahkan ke repository, misalnya:
-
-```text
-├── GSLC_DL_SESSION9_2802478400_FINAL2.ipynb
-```
-
-## Conclusion
-
-This project applied SimpleRNN and LSTM models to forecast the next day's average passenger load factor for Indonesian public transport using the previous seven days of daily statistics. The models were evaluated with MAE, RMSE, and R² and compared against naive and weekday/weekend mean baselines.
-
-On the test set, the **weekday/weekend mean baseline performed best** (MAE 4.25, RMSE 5.42, R² 0.63). SimpleRNN achieved MAE 4.42, RMSE 5.69, and R² 0.60, while LSTM achieved MAE 4.49, RMSE 5.70, and R² 0.60. Both recurrent models clearly improved on the naive baseline, but neither outperformed the weekday/weekend mean baseline. SimpleRNN was marginally better than LSTM in this run.
-
-Therefore, the main finding is that the weekday-versus-weekend pattern captured most of the predictable signal in this dataset. The recurrent networks learned useful patterns, but did not demonstrate an improvement over the simpler baseline under the current data and seven-day-window setup.
-
-Possible improvements include using a longer time history, obtaining verified official ridership data, forecasting separately for each transit mode, adding holiday and weather information, testing GRU or stacked LSTM architectures, and repeating experiments with multiple random seeds.
-
----
+The `.ipynb` file can be added by downloading the notebook from Google Colab. Include the dataset only if you have permission to redistribute it.
 
 ## Author
-
-Tambahkan nama, NIM, kelas, dan mata kuliah di bagian ini sebelum mengumpulkan tugas.
+Name : Grace Heidy C
+NIM : 2802479400
